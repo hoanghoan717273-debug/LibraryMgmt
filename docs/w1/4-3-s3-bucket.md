@@ -4,7 +4,7 @@
 
 ## 4.3. S3 bucket (frontend và ảnh bìa)
 
-![Hình 4.9](../../../evidence/week1/4-9_s3-buckets.png)
+![Hình 4.9](../../evidence/week1/4-9_s3-buckets.png)
 
 **Hình 4.9.** Hai S3 bucket của hệ thống: library-frontend-603913364046 chứa giao diện web và library-covers-603913364046 chứa ảnh bìa sách.
 
@@ -12,7 +12,7 @@
 
 **Minh chứng cho thấy:** danh sách General purpose buckets (2) gồm `library-frontend-603913364046` (tạo lúc 11:59:11) và `library-covers-603913364046` (tạo lúc 12:06:13), cùng ở US East (N. Virginia) us-east-1, ngày 11/12/2026.
 
-![Hình 4.10](../../../evidence/week1/4-10_s3-static-website.png)
+![Hình 4.10](../../evidence/week1/4-10_s3-static-website.png)
 
 **Hình 4.10.** Bucket frontend đã bật Static website hosting với index document là index.html.
 
@@ -20,7 +20,7 @@
 
 **Minh chứng cho thấy:** mục Static website hosting ở trạng thái **Enabled**, Hosting type là Bucket hosting và website endpoint là `http://library-frontend-603913364046.s3-website-us-east-1.amazonaws.com`.
 
-![Hình 4.11](../../../evidence/week1/4-11_s3-bucket-policy.png)
+![Hình 4.11](../../evidence/week1/4-11_s3-bucket-policy.png)
 
 **Hình 4.11.** Bucket frontend cho phép đọc công khai (s3:GetObject) để người dùng tải được giao diện web.
 
@@ -31,7 +31,7 @@
 - Block all public access ở trạng thái **Off** (chỉ riêng bucket frontend).
 - Bucket policy có Sid `PublicReadForWebsite`, Effect Allow, Principal `*`, Action `s3:GetObject` và Resource `arn:aws:s3:::library-frontend-603913364046/*`. Policy chỉ cho phép đọc object, không cho ghi, xóa hay liệt kê.
 
-![Hình 4.12](../../../evidence/week1/4-12_s3-covers-block-public.png)
+![Hình 4.12](../../evidence/week1/4-12_s3-covers-block-public.png)
 
 **Hình 4.12.** Bucket ảnh bìa bật Block all public access, nên ảnh chỉ truy cập được thông qua backend (presigned URL).
 
@@ -39,7 +39,7 @@
 
 **Minh chứng cho thấy:** tab Permissions của `library-covers-603913364046` ghi Block all public access ở trạng thái **On**, kèm thông báo "Public access is blocked because Block Public Access settings are turned on for this bucket" và chưa có bucket policy nào. Như vậy ảnh bìa không thể truy cập trực tiếp từ internet, và ở các tuần sau backend sẽ cấp presigned URL khi cần hiển thị ảnh.
 
-![Hình 4.13](../../../evidence/week1/4-13_s3-website-page.png)
+![Hình 4.13](../../evidence/week1/4-13_s3-website-page.png)
 
 **Hình 4.13.** Trang thử được phục vụ từ endpoint static website của S3.
 
@@ -49,4 +49,3 @@
 
 ---
 
-[← Về mục lục báo cáo tuần 1](../README.md)
