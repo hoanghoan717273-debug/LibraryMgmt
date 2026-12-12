@@ -41,5 +41,3 @@ Nhóm lựa chọn AWS Elastic Beanstalk thay vì Amazon ECS để triển khai 
 Trong khi đó, Amazon ECS là dịch vụ quản lý và điều phối container, phù hợp với các ứng dụng được đóng gói bằng Docker và cần khả năng kiểm soát sâu hơn đối với môi trường triển khai. Với phạm vi dự án và thời gian thực hiện 4 tuần, Elastic Beanstalk là lựa chọn phù hợp hơn vì dễ triển khai, thuận tiện quản lý và đáp ứng được yêu cầu xây dựng ứng dụng full-stack trên AWS.
 
 ---
-
-[← Về mục lục báo cáo tuần 1](../README.md)
