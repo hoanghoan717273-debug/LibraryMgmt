@@ -236,7 +236,7 @@ API Documentation giúp các thành viên trong nhóm hiểu cách Backend giao 
 - Danh sách các bước không có NAT Gateway nào, đúng với thiết kế tiết kiệm chi phí.
 - Account ID 6039-1336-4046, region N. Virginia và giờ máy 11:23 ngày 11/12/2026.
 
-![Hình 4.2](../../evidence/4-2_subnets-1.png)
+![Hình 4.2](../evidence/4-2_subnets-1.png)
 
 ![Hình 4.3](../../evidence/4-3_subnets-2.png)
 
