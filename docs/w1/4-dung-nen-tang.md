@@ -69,7 +69,7 @@
 
 **Minh chứng cho thấy:** tab Inbound rules của `library-backend-sg` chỉ có một rule (`sgr-024472759a33033e0`) với Type HTTP, giao thức TCP, cổng 80 và nguồn là `sg-079a926ad63f9dd5b`, chính là `library-alb-sg`. Không có rule nào mở cho `0.0.0.0/0`, nên mọi truy cập vào backend bắt buộc đi qua load balancer.
 
-![Hình 4.8](evidence/4-8_rds-sg-inbound.png)
+![Hình 4.8](../../evidence/4-8_rds-sg-inbound.png)
 
 **Hình 4.8.** Inbound rule của library-rds-sg: chỉ cho phép MySQL (TCP 3306) từ Security Group library-backend-sg, nên chỉ backend mới kết nối được tới cơ sở dữ liệu, đáp ứng nguyên tắc phân tầng của trụ cột Security.
 
