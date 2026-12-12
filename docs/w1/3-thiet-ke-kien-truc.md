@@ -4,7 +4,7 @@
 
 ## 3.1. Sơ đồ kiến trúc
 
-![Sơ đồ kiến trúc hệ thống](../../../evidence/week1/3-1_architecture-diagram.png)
+![Sơ đồ kiến trúc hệ thống](../../evidence/3-1_architecture-diagram.png)
 
 **Hình 3.1.** Sơ đồ kiến trúc tổng quát của hệ thống.
 
