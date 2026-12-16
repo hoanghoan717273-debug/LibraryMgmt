@@ -68,13 +68,15 @@ Thực hiện chạy các file SQL trong **MySQL Workbench** hoặc MySQL CLI th
 
 ---
 
+---
+
 ## 5. Minh chứng kiểm thử cơ sở dữ liệu (Week 2)
 
 Các ảnh minh chứng dưới đây xác nhận cấu trúc bảng và dữ liệu mẫu sau khi chạy các script SQL cho `library_management` trên nhánh `feature/hoan`:
 
 | Minh chứng | Nội dung xác nhận | Ảnh |
 | :--- | :--- | :--- |
-| Danh sách bảng | Xác nhận các bảng trong `library_management` đã được tạo đầy đủ. | ![Database Tables](evidence/w2/database/2026-12-17-database-tables.png) |
-| Dữ liệu đầu sách (`books`) | Xác nhận các bản ghi sách mẫu đã được nạp đúng thông tin. | ![Books Records](evidence/w2/database/2026-12-17-books-records.png) |
-| Bản sao sách (`book_copies`) | Xác nhận các bản sao vật lý (`LIB-0001` ... `LIB-0010`) và trạng thái tương ứng. | ![Book Copies](evidence/w2/database/2026-12-17-book-copies.png) |
-| Liên kết sách - tác giả (`book_authors`) | Xác nhận quan hệ nhiều-nhiều giữa đầu sách và tác giả hoạt động chính xác. | ![Books Authors](evidence/w2/database/2026-12-17-books-authors.png) |
+| Danh sách bảng | Xác nhận các bảng trong `library_management` đã được tạo đầy đủ. | ![Database Tables](../evidence/w2/database/2026-12-17-database-tables.png) |
+| Dữ liệu đầu sách (`books`) | Xác nhận các bản ghi sách mẫu đã được nạp đúng thông tin. | ![Books Records](../evidence/w2/database/2026-12-17-books-records.png) |
+| Bản sao sách (`book_copies`) | Xác nhận các bản sao vật lý (`LIB-0001` ... `LIB-0010`) và trạng thái tương ứng. | ![Book Copies](../evidence/w2/database/2026-12-17-book-copies.png) |
+| Liên kết sách - tác giả (`book_authors`) | Xác nhận quan hệ nhiều-nhiều giữa đầu sách và tác giả hoạt động chính xác. | ![Books Authors](../evidence/w2/database/2026-12-17-books-authors.png) |
