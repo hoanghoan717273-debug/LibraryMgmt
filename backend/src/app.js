@@ -6,6 +6,7 @@ const {corsOrigin}=require('./config/env');
 const {notFound,errorHandler}=require('./utils/http');
 const app=express();
 
+app.set('trust proxy',1);
 app.use(helmet());
 app.use(cors({origin:corsOrigin==='*'?true:corsOrigin.split(',').map(x=>x.trim()),credentials:true}));
 app.use(express.json({limit:'1mb'}));
@@ -17,7 +18,8 @@ app.get('/health',async(req,res)=>{
     const {checkDatabase}=require('./config/database');
     await checkDatabase();
     res.json({success:true,service:'librarymgmt-backend',database:'connected',timestamp:new Date().toISOString()});
-  } catch {
+  } catch (err) {
+    console.error('Health check failed:',err.message);
     res.status(503).json({success:false,service:'librarymgmt-backend',database:'disconnected'});
   }
 });

@@ -7,7 +7,7 @@ const { required, positiveId } = require('../middleware/validate');
 router.get('/', asyncHandler(async (req,res) => {
   const page=Math.max(1,Number(req.query.page)||1), limit=Math.min(100,Math.max(1,Number(req.query.limit)||20)), offset=(page-1)*limit;
   const q=`%${String(req.query.q||'').trim()}%`;
-  const [rows]=await pool.execute(
+  const [rows]=await pool.query(
     `SELECT b.*, (SELECT COUNT(*) FROM book_copies bc WHERE bc.book_id=b.id) AS total_copies,
       (SELECT COUNT(*) FROM book_copies bc WHERE bc.book_id=b.id AND bc.status='AVAILABLE') AS available_copies,
       (SELECT GROUP_CONCAT(a.author_name ORDER BY a.author_name SEPARATOR ', ') FROM book_authors ba JOIN authors a ON a.id=ba.author_id WHERE ba.book_id=b.id) AS authors,

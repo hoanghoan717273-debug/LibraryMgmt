@@ -21,6 +21,6 @@ module.exports = {
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
     connectionLimit: Number(process.env.DB_CONNECTION_LIMIT || 10),
-    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: true } : undefined
+    ssl: process.env.DB_SSL === 'true' ? require('aws-ssl-profiles') : undefined
   }
 };

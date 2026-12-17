@@ -3,6 +3,7 @@ const { db } = require('./env');
 
 const pool = mysql.createPool({
   ...db,
+  allowPublicKeyRetrieval: ['127.0.0.1', 'localhost'].includes(db.host),
   waitForConnections: true,
   connectionLimit: db.connectionLimit,
   queueLimit: 0,

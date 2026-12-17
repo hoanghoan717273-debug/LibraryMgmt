@@ -15,7 +15,10 @@ function errorHandler(err, req, res, next) {
   if (err.code === 'ER_NO_REFERENCED_ROW_2') { status = 400; message = 'Referenced record does not exist.'; }
   if (err.code === 'ER_ROW_IS_REFERENCED_2') { status = 409; message = 'This record is in use and cannot be deleted.'; }
   if (err.sqlState === '45000' || err.code === 'ER_SIGNAL_EXCEPTION') { status = 409; }
-  if (process.env.NODE_ENV !== 'production') console.error(err);
+  if (status >= 500) {
+    console.error(err);
+    if (process.env.NODE_ENV === 'production') message = 'Internal server error';
+  }
   res.status(status).json({ success: false, message, ...(err.details ? { details: err.details } : {}) });
 }
 module.exports = { HttpError, asyncHandler, notFound, errorHandler };
