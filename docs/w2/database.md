@@ -8,10 +8,10 @@ Thư mục này chứa mã nguồn thiết kế cơ sở dữ liệu quan hệ (
 
 | Tên file | Mục đích |
 | :--- | :--- |
-| `schelma.sql` *(hoặc `schema.sql`)* | Khởi tạo database `library_management` (InnoDB, UTF-8) và định nghĩa 8 bảng cốt lõi cùng khóa chính, khóa ngoại, khóa duy nhất và chỉ mục. |
+| `schema.sql` | Khởi tạo database `library_management` (InnoDB, UTF-8) và định nghĩa 8 bảng cốt lõi cùng khóa chính, khóa ngoại, khóa duy nhất và chỉ mục. |
 | `constraints.sql` | Cài đặt các Trigger kiểm tra điều kiện nghiệp vụ và tự động đồng bộ trạng thái bản sao sách khi phát sinh giao dịch mượn/trả. |
 | `seed.sql` | Dọn dẹp dữ liệu cũ (tương thích Safe Update Mode), đặt lại `AUTO_INCREMENT` và nạp dữ liệu mẫu (người dùng, tác giả, thể loại, đầu sách, bản sao vật lý và giao dịch mượn). |
-| `verify.sql` *(file kiểm tra)* | Tập hợp các câu lệnh `SHOW TABLES` và `SELECT ... JOIN` để kiểm tra cấu trúc bảng, liên kết tác giả và thống kê tình trạng mượn/trả sau khi nạp dữ liệu. |
+| `verify.sql` | Tập hợp các câu lệnh `SHOW TABLES` và `SELECT ... JOIN` để kiểm tra cấu trúc bảng, liên kết tác giả và thống kê tình trạng mượn/trả sau khi nạp dữ liệu. |
 
 ---
 
@@ -61,12 +61,10 @@ Thư mục này chứa mã nguồn thiết kế cơ sở dữ liệu quan hệ (
 
 Thực hiện chạy các file SQL trong **MySQL Workbench** hoặc MySQL CLI theo đúng thứ tự sau:
 
-1. **Tạo cấu trúc bảng:** Chạy `schelma.sql` (khuyến nghị đổi tên thành `schema.sql` nếu đồng bộ chuẩn đặt tên).
+1. **Tạo cấu trúc bảng:** Chạy `schema.sql`.
 2. **Gắn trigger ràng buộc nghiệp vụ:** Chạy `constraints.sql`.
 3. **Nạp dữ liệu mẫu:** Chạy `seed.sql` *(lưu ý: nếu đã bật trigger tự động chuyển trạng thái bản sao sang `BORROWED` khi thêm phiếu mượn, không chạy lệnh `UPDATE book_copies SET status = 'BORROWED'` trước khi `INSERT INTO borrow_records`)*.
-4. **Kiểm tra kết quả:** Chạy các truy vấn kiểm tra để đối chiếu số lượng bản ghi, danh sách tác giả theo sách, số bản sao khả dụng và phiếu mượn đang hoạt động.
-
----
+4. **Kiểm tra kết quả:** Chạy `verify.sql` (hoặc các truy vấn kiểm tra) để đối chiếu số lượng bản ghi, danh sách tác giả theo sách, số bản sao khả dụng và phiếu mượn đang hoạt động.
 
 ---
 
@@ -76,7 +74,7 @@ Các ảnh minh chứng dưới đây xác nhận cấu trúc bảng và dữ li
 
 | Minh chứng | Nội dung xác nhận | Ảnh |
 | :--- | :--- | :--- |
-| Danh sách bảng | Xác nhận các bảng trong `library_management` đã được tạo đầy đủ. | ![Database Tables](../evidence/w2/database/2026-12-17-database-tables.png) |
-| Dữ liệu đầu sách (`books`) | Xác nhận các bản ghi sách mẫu đã được nạp đúng thông tin. | ![Books Records](../evidence/w2/database/2026-12-17-books-records.png) |
-| Bản sao sách (`book_copies`) | Xác nhận các bản sao vật lý (`LIB-0001` ... `LIB-0010`) và trạng thái tương ứng. | ![Book Copies](../evidence/w2/database/2026-12-17-book-copies.png) |
-| Liên kết sách - tác giả (`book_authors`) | Xác nhận quan hệ nhiều-nhiều giữa đầu sách và tác giả hoạt động chính xác. | ![Books Authors](../evidence/w2/database/2026-12-17-books-authors.png) |
+| Danh sách bảng | Xác nhận các bảng trong `library_management` đã được tạo đầy đủ. | ![Database Tables](/evidence/w2/database/2026-12-17-database-tables.png) |
+| Dữ liệu đầu sách (`books`) | Xác nhận các bản ghi sách mẫu đã được nạp đúng thông tin. | ![Books Records](/evidence/w2/database/2026-12-17-books-records.png) |
+| Bản sao sách (`book_copies`) | Xác nhận các bản sao vật lý (`LIB-0001` ... `LIB-0010`) và trạng thái tương ứng. | ![Book Copies](/evidence/w2/database/2026-12-17-book-copies.png) |
+| Liên kết sách - tác giả (`book_authors`) | Xác nhận quan hệ nhiều-nhiều giữa đầu sách và tác giả hoạt động chính xác. | ![Books Authors](/evidence/w2/database/2026-12-17-books-authors.png) |
