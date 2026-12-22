@@ -2,7 +2,7 @@ const express=require('express');
 const cors=require('cors');
 const helmet=require('helmet');
 const rateLimit=require('express-rate-limit');
-const {corsOrigin}=require('./config/env');
+const {corsOrigins,rateLimitMax,authRateLimitMax}=require('./config/env');
 const {notFound,errorHandler}=require('./utils/http');
 const app=express();
 
