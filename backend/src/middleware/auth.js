@@ -7,7 +7,7 @@ function authenticate(req, res, next) {
   const [scheme, token] = header.split(' ');
   if (scheme !== 'Bearer' || !token) return next(new HttpError(401, 'Bearer token is required.'));
   try {
-    req.user = jwt.verify(token, jwtSecret);
+    req.user = jwt.verify(token, jwtSecret, { algorithms: ['HS256'] });
     next();
   } catch {
     next(new HttpError(401, 'Invalid or expired access token.'));

@@ -4,7 +4,7 @@
 -- Business & integrity constraints via Triggers (MySQL 8.0+)
 -- =========================================================
 
-USE library_management;
+USE library_database;
 
 DELIMITER $$
 
@@ -90,11 +90,19 @@ CREATE TRIGGER trg_borrow_records_before_update
 BEFORE UPDATE ON borrow_records
 FOR EACH ROW
 BEGIN
-    DECLARE v_active_count INT;
-
     IF NEW.due_date <= NEW.borrow_date THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'due_date must be greater than borrow_date';
+    END IF;
+
+    IF NEW.copy_id <> OLD.copy_id THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'copy_id cannot be changed';
+    END IF;
+
+    IF OLD.status = 'RETURNED' AND NEW.status <> 'RETURNED' THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'A RETURNED record cannot be reopened';
     END IF;
 
     IF NEW.status = 'RETURNED' THEN
@@ -106,35 +114,17 @@ BEGIN
             SIGNAL SQLSTATE '45000'
                 SET MESSAGE_TEXT = 'return_date cannot be earlier than borrow_date';
         END IF;
-
-        -- Trả sách -> bản sao chuyển về AVAILABLE (nếu trước đó đang BORROWED/LOST)
-        UPDATE book_copies
-        SET status = 'AVAILABLE'
-        WHERE id = NEW.copy_id;
-
-    ELSEIF NEW.status = 'LOST' THEN
+    ELSE
         SET NEW.return_date = NULL;
+    END IF;
 
+    -- Chỉ đổi trạng thái bản sao khi trạng thái phiếu thay đổi
+    IF NEW.status <> OLD.status THEN
         UPDATE book_copies
-        SET status = 'LOST'
-        WHERE id = NEW.copy_id;
-
-    ELSEIF NEW.status = 'BORROWED' THEN
-        SET NEW.return_date = NULL;
-
-        SELECT COUNT(*) INTO v_active_count
-        FROM borrow_records
-        WHERE copy_id = NEW.copy_id
-          AND status = 'BORROWED'
-          AND id <> NEW.id;
-
-        IF v_active_count > 0 THEN
-            SIGNAL SQLSTATE '45000'
-                SET MESSAGE_TEXT = 'This copy already has another active BORROWED record';
-        END IF;
-
-        UPDATE book_copies
-        SET status = 'BORROWED'
+        SET status = CASE NEW.status
+                         WHEN 'RETURNED' THEN 'AVAILABLE'
+                         ELSE NEW.status
+                     END
         WHERE id = NEW.copy_id;
     END IF;
 END$$

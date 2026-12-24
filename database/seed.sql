@@ -1,4 +1,4 @@
-USE library_management;
+USE library_database;
 
 -- Register the first account through POST /api/auth/register.
 -- Then promote it to ADMIN manually in a trusted local MySQL session:

@@ -1,4 +1,4 @@
-# Cơ sở dữ liệu Hệ thống Quản lý Thư viện Trực tuyến (`library_management`)
+# Cơ sở dữ liệu Hệ thống Quản lý Thư viện Trực tuyến (`library_database`)
 
 Thư mục này chứa mã nguồn thiết kế cơ sở dữ liệu quan hệ (MySQL 8.0+), các ràng buộc toàn vẹn dữ liệu, dữ liệu mẫu phục vụ phát triển/kiểm thử và các truy vấn xác minh cho hệ thống **Online Library Management System (`LibraryMgmt`)**.
 
@@ -54,6 +54,8 @@ Thư mục này chứa mã nguồn thiết kế cơ sở dữ liệu quan hệ (
 - **Đồng bộ trạng thái khi cập nhật phiếu (`BEFORE UPDATE`):**
   - Chuyển phiếu sang `RETURNED` $\rightarrow$ tự động gán `return_date` (nếu chưa truyền) và đưa bản sao về `'AVAILABLE'`.
   - Chuyển phiếu sang `LOST` $\rightarrow$ cập nhật trạng thái bản sao thành `'LOST'`.
+  - Trạng thái bản sao chỉ thay đổi khi trạng thái phiếu thay đổi.
+  - Không được đổi `copy_id` của phiếu, không được mở lại phiếu đã `RETURNED`.
 
 ---
 
@@ -70,11 +72,18 @@ Thực hiện chạy các file SQL trong **MySQL Workbench** hoặc MySQL CLI th
 
 ## 5. Minh chứng kiểm thử cơ sở dữ liệu (Week 2)
 
-Các ảnh minh chứng dưới đây xác nhận cấu trúc bảng và dữ liệu mẫu sau khi chạy các script SQL cho `library_management` trên nhánh `feature/hoan`:
+Các ảnh minh chứng dưới đây xác nhận cấu trúc bảng và dữ liệu mẫu sau khi chạy các script SQL cho `library_database` trên nhánh `feature/hoan`:
 
 | Minh chứng | Nội dung xác nhận | Ảnh |
 | :--- | :--- | :--- |
+<<<<<<< HEAD:docs/w2/database.md
 | Danh sách bảng | Xác nhận các bảng trong `library_management` đã được tạo đầy đủ. | ![Database Tables](/evidence/w2/database/2026-12-17-database-tables.png) |
 | Dữ liệu đầu sách (`books`) | Xác nhận các bản ghi sách mẫu đã được nạp đúng thông tin. | ![Books Records](/evidence/w2/database/2026-12-17-books-records.png) |
 | Bản sao sách (`book_copies`) | Xác nhận các bản sao vật lý (`LIB-0001` ... `LIB-0010`) và trạng thái tương ứng. | ![Book Copies](/evidence/w2/database/2026-12-17-book-copies.png) |
 | Liên kết sách - tác giả (`book_authors`) | Xác nhận quan hệ nhiều-nhiều giữa đầu sách và tác giả hoạt động chính xác. | ![Books Authors](/evidence/w2/database/2026-12-17-books-authors.png) |
+=======
+| Danh sách bảng | Xác nhận các bảng trong `library_database` đã được tạo đầy đủ. | ![Database Tables](../evidence/w2/database/2026-12-17-database-tables.png) |
+| Dữ liệu đầu sách (`books`) | Xác nhận các bản ghi sách mẫu đã được nạp đúng thông tin. | ![Books Records](../evidence/w2/database/2026-12-17-books-records.png) |
+| Bản sao sách (`book_copies`) | Xác nhận các bản sao vật lý (`LIB-0001` ... `LIB-0010`) và trạng thái tương ứng. | ![Book Copies](../evidence/w2/database/2026-12-17-book-copies.png) |
+| Liên kết sách - tác giả (`book_authors`) | Xác nhận quan hệ nhiều-nhiều giữa đầu sách và tác giả hoạt động chính xác. | ![Books Authors](../evidence/w2/database/2026-12-17-books-authors.png) |
+>>>>>>> origin/feature/lam:database/readme.md
