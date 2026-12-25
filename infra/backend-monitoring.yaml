@@ -1,0 +1,80 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: LibraryMgmt backend HTTP 5xx error rate metric, alarm and SNS email.
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Description: Elastic Beanstalk environment name. Log streaming must be enabled first.
+  AlarmEmail:
+    Type: String
+  ErrorRateThreshold:
+    Type: Number
+    Default: 5
+    Description: Alarm when the percentage of 5xx responses is above this value.
+
+Resources:
+  RequestsFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Sub /aws/elasticbeanstalk/${EnvironmentName}/var/log/nginx/access.log
+      FilterPattern: '[ip, ident, user, time, request, status, ...]'
+      MetricTransformations:
+        - MetricNamespace: LibraryMgmt/Backend
+          MetricName: !Sub ${EnvironmentName}-Requests
+          MetricValue: '1'
+          DefaultValue: 0
+  Errors5xxFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Sub /aws/elasticbeanstalk/${EnvironmentName}/var/log/nginx/access.log
+      FilterPattern: '[ip, ident, user, time, request, status=5*, ...]'
+      MetricTransformations:
+        - MetricNamespace: LibraryMgmt/Backend
+          MetricName: !Sub ${EnvironmentName}-5xx
+          MetricValue: '1'
+          DefaultValue: 0
+
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref AlarmEmail
+
+  ErrorRateAlarm:
+    Type: AWS::CloudWatch::Alarm
+    DependsOn: [RequestsFilter, Errors5xxFilter]
+    Properties:
+      AlarmDescription: Backend 5xx error rate is too high.
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: !Ref ErrorRateThreshold
+      EvaluationPeriods: 1
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlarmTopic]
+      OKActions: [!Ref AlarmTopic]
+      Metrics:
+        - Id: rate
+          Label: 5xx error rate (percent)
+          Expression: IF(total > 0, 100 * FILL(errors, 0) / total, 0)
+        - Id: errors
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: LibraryMgmt/Backend
+              MetricName: !Sub ${EnvironmentName}-5xx
+            Period: 300
+            Stat: Sum
+        - Id: total
+          ReturnData: false
+          MetricStat:
+            Metric:
+              Namespace: LibraryMgmt/Backend
+              MetricName: !Sub ${EnvironmentName}-Requests
+            Period: 300
+            Stat: Sum
+
+Outputs:
+  AlarmName:
+    Value: !Ref ErrorRateAlarm
+  TopicArn:
+    Value: !Ref AlarmTopic

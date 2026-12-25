@@ -1,4 +1,4 @@
-USE library_management;
+USE library_database;
 SHOW TABLES;
 SELECT 'users' AS table_name, COUNT(*) AS total FROM users
 UNION ALL SELECT 'authors', COUNT(*) FROM authors

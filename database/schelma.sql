@@ -1,6 +1,6 @@
-CREATE DATABASE IF NOT EXISTS library_management
+CREATE DATABASE IF NOT EXISTS library_database
   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE library_management;
+USE library_database;
 
 SET FOREIGN_KEY_CHECKS=0;
 DROP TABLE IF EXISTS borrow_records;

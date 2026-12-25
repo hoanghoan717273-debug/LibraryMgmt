@@ -7,9 +7,15 @@ const { asyncHandler, HttpError } = require('../utils/http');
 const { required } = require('../middleware/validate');
 const { authenticate } = require('../middleware/auth');
 
+function requireStrings(fields) {
+  const bad = Object.keys(fields).filter(k => typeof fields[k] !== 'string');
+  if (bad.length) throw new HttpError(400, `Fields must be strings: ${bad.join(', ')}`);
+}
+
 router.post('/register', asyncHandler(async (req, res) => {
   required(req.body, ['username','email','password','full_name']);
   const { username, email, password, full_name, phone } = req.body;
+  requireStrings({ username, email, password, full_name });
   if (String(password).length < 8) throw new HttpError(400, 'Password must be at least 8 characters.');
   const hash = await bcrypt.hash(password, 12);
   const [result] = await pool.execute(
@@ -22,6 +28,7 @@ router.post('/register', asyncHandler(async (req, res) => {
 
 router.post('/login', asyncHandler(async (req, res) => {
   required(req.body, ['username','password']);
+  requireStrings({ username: req.body.username, password: req.body.password });
   const [rows] = await pool.execute(
     `SELECT id,username,email,password_hash,full_name,role,account_status FROM users WHERE username=? OR email=? LIMIT 1`,
     [req.body.username.trim(), req.body.username.trim().toLowerCase()]

@@ -1,0 +1,240 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: LibraryMgmt main resources. Set ExistingDbInstanceId to deploy only monitoring for a running database.
+
+Parameters:
+  ExistingDbInstanceId:
+    Type: String
+    Default: ''
+    Description: Running RDS identifier. Leave empty to create a new network, database and buckets.
+  AlarmEmail:
+    Type: String
+  BackendEnvironmentName:
+    Type: String
+    Default: ''
+    Description: Elastic Beanstalk environment name used by the 5xx widget (see backend-monitoring.yaml).
+  MultiAZ:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'false'
+  VpcCidr:
+    Type: String
+    Default: 10.20.0.0/16
+  LatestAmi:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+
+Conditions:
+  CreateCore: !Equals [!Ref ExistingDbInstanceId, '']
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Condition: CreateCore
+    Properties:
+      CidrBlock: !Ref VpcCidr
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{Key: Project, Value: LibraryMgmt}]
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Condition: CreateCore
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Condition: CreateCore
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+  PublicSubnetA:
+    Type: AWS::EC2::Subnet
+    Condition: CreateCore
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: !Select [0, !Cidr [!Ref VpcCidr, 4, 8]]
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: true
+  PrivateSubnetA:
+    Type: AWS::EC2::Subnet
+    Condition: CreateCore
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: !Select [2, !Cidr [!Ref VpcCidr, 4, 8]]
+      AvailabilityZone: !Select [0, !GetAZs '']
+  PrivateSubnetB:
+    Type: AWS::EC2::Subnet
+    Condition: CreateCore
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: !Select [3, !Cidr [!Ref VpcCidr, 4, 8]]
+      AvailabilityZone: !Select [1, !GetAZs '']
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Condition: CreateCore
+    Properties:
+      VpcId: !Ref Vpc
+  PublicRoute:
+    Type: AWS::EC2::Route
+    Condition: CreateCore
+    DependsOn: GatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+  PublicAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Condition: CreateCore
+    Properties:
+      SubnetId: !Ref PublicSubnetA
+      RouteTableId: !Ref PublicRouteTable
+
+  BackendSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Condition: CreateCore
+    Properties:
+      GroupDescription: Backend HTTP
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}
+  RdsSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Condition: CreateCore
+    Properties:
+      GroupDescription: MySQL from backend only
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 3306, ToPort: 3306, SourceSecurityGroupId: !Ref BackendSecurityGroup}
+
+  BackendInstance:
+    Type: AWS::EC2::Instance
+    Condition: CreateCore
+    DependsOn: PublicRoute
+    Properties:
+      ImageId: !Ref LatestAmi
+      InstanceType: t3.micro
+      IamInstanceProfile: LabInstanceProfile
+      SubnetId: !Ref PublicSubnetA
+      SecurityGroupIds: [!Ref BackendSecurityGroup]
+      Tags: [{Key: Name, Value: !Sub '${AWS::StackName}-backend'}]
+
+  DbSecret:
+    Type: AWS::SecretsManager::Secret
+    Condition: CreateCore
+    Properties:
+      GenerateSecretString:
+        SecretStringTemplate: '{"username":"libraryadmin"}'
+        GenerateStringKey: password
+        PasswordLength: 24
+        ExcludePunctuation: true
+  DbSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Condition: CreateCore
+    Properties:
+      DBSubnetGroupDescription: LibraryMgmt private subnets
+      SubnetIds: [!Ref PrivateSubnetA, !Ref PrivateSubnetB]
+  Database:
+    Type: AWS::RDS::DBInstance
+    Condition: CreateCore
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      Engine: mysql
+      DBInstanceClass: db.t3.micro
+      AllocatedStorage: '20'
+      DBName: library_database
+      MasterUsername: !Sub '{{resolve:secretsmanager:${DbSecret}:SecretString:username}}'
+      MasterUserPassword: !Sub '{{resolve:secretsmanager:${DbSecret}:SecretString:password}}'
+      MultiAZ: !Ref MultiAZ
+      PubliclyAccessible: false
+      StorageEncrypted: true
+      DBSubnetGroupName: !Ref DbSubnetGroup
+      VPCSecurityGroups: [!Ref RdsSecurityGroup]
+  SecretAttachment:
+    Type: AWS::SecretsManager::SecretTargetAttachment
+    Condition: CreateCore
+    Properties:
+      SecretId: !Ref DbSecret
+      TargetId: !Ref Database
+      TargetType: AWS::RDS::DBInstance
+
+  CoversBucket:
+    Type: AWS::S3::Bucket
+    Condition: CreateCore
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+  FrontendBucket:
+    Type: AWS::S3::Bucket
+    Condition: CreateCore
+    Properties:
+      WebsiteConfiguration:
+        IndexDocument: index.html
+
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      Subscription:
+        - {Protocol: email, Endpoint: !Ref AlarmEmail}
+  CpuAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: RDS CPU above 80 percent
+      Namespace: AWS/RDS
+      MetricName: CPUUtilization
+      Dimensions: [{Name: DBInstanceIdentifier, Value: !If [CreateCore, !Ref Database, !Ref ExistingDbInstanceId]}]
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 80
+      ComparisonOperator: GreaterThanThreshold
+      AlarmActions: [!Ref AlarmTopic]
+  StorageAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: RDS free storage below 2 GiB
+      Namespace: AWS/RDS
+      MetricName: FreeStorageSpace
+      Dimensions: [{Name: DBInstanceIdentifier, Value: !If [CreateCore, !Ref Database, !Ref ExistingDbInstanceId]}]
+      Statistic: Minimum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 2147483648
+      ComparisonOperator: LessThanThreshold
+      AlarmActions: [!Ref AlarmTopic]
+  ConnectionsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: RDS connections above 40
+      Namespace: AWS/RDS
+      MetricName: DatabaseConnections
+      Dimensions: [{Name: DBInstanceIdentifier, Value: !If [CreateCore, !Ref Database, !Ref ExistingDbInstanceId]}]
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 40
+      ComparisonOperator: GreaterThanThreshold
+      AlarmActions: [!Ref AlarmTopic]
+
+  Dashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub '${AWS::StackName}-dashboard'
+      DashboardBody: !Sub
+        - |
+          {"widgets":[
+           {"type":"metric","x":0,"y":0,"width":12,"height":6,"properties":{"title":"RDS CPUUtilization","region":"${AWS::Region}","metrics":[["AWS/RDS","CPUUtilization","DBInstanceIdentifier","${DbId}"]]}},
+           {"type":"metric","x":12,"y":0,"width":12,"height":6,"properties":{"title":"DatabaseConnections","region":"${AWS::Region}","metrics":[["AWS/RDS","DatabaseConnections","DBInstanceIdentifier","${DbId}"]]}},
+           {"type":"metric","x":0,"y":6,"width":12,"height":6,"properties":{"title":"FreeStorageSpace","region":"${AWS::Region}","metrics":[["AWS/RDS","FreeStorageSpace","DBInstanceIdentifier","${DbId}"]]}},
+           {"type":"metric","x":12,"y":6,"width":12,"height":6,"properties":{"title":"Backend 5xx","region":"${AWS::Region}","stat":"Sum","period":300,"metrics":[["LibraryMgmt/Backend","${BackendEnvironmentName}-5xx"]]}}
+          ]}
+        - DbId: !If [CreateCore, !Ref Database, !Ref ExistingDbInstanceId]
+
+Outputs:
+  DashboardName:
+    Value: !Ref Dashboard
+  TopicArn:
+    Value: !Ref AlarmTopic
+  DatabaseEndpoint:
+    Condition: CreateCore
+    Value: !GetAtt Database.Endpoint.Address
