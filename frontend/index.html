@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thư viện trực tuyến</title>
+<style>
+:root{--bg:#eef1ec;--card:#fff;--ink:#17261f;--green:#1f5c46;--line:#c5cfc7;--red:#a12b2b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{background:var(--green);color:#fff;padding:16px}
+h1,h2{font-family:Georgia,serif;margin:0 0 8px}
+main{max-width:960px;margin:auto;padding:16px}
+input,button{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:4px;max-width:100%}
+button{background:var(--green);color:#fff;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+form{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+#books{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:24px}
+.book,.loan{background:var(--card);border:1px solid var(--line);padding:12px}
+.book img,.noimg{width:100%;aspect-ratio:2/3;object-fit:cover;background:var(--line)}
+.loan{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
+#msg{min-height:24px;font-weight:600}
+#msg.err{color:var(--red)}
+</style>
+</head>
+<body>
+<header><h1>Thư viện trực tuyến</h1><div id="who">Chưa đăng nhập</div></header>
+<main>
+<p id="msg" role="status"></p>
+<form id="auth">
+  <input name="username" placeholder="Tên đăng nhập" required>
+  <input name="password" type="password" placeholder="Mật khẩu (từ 8 ký tự)" minlength="8" required>
+  <input name="email" type="email" placeholder="Email (khi đăng ký)">
+  <input name="full_name" placeholder="Họ tên (khi đăng ký)">
+  <button value="login">Đăng nhập</button>
+  <button value="register">Đăng ký</button>
+</form>
+<button id="logout" hidden>Đăng xuất</button>
+<h2>Sách</h2>
+<form id="search"><input name="q" placeholder="Tên sách, ISBN, nhà xuất bản"><button>Tìm</button></form>
+<div id="books"></div>
+<h2>Sách đang mượn và đã trả</h2>
+<div id="loans">Đăng nhập để xem.</div>
+</main>
+<script>
+// Đổi thành domain Elastic Beanstalk của nhóm, không có dấu / ở cuối
+const API = 'Librarymgmt-backend-env.eba-pmbfjkfz.us-east-1.elasticbeanstalk.com';
+let token = sessionStorage.getItem('token');
+const $ = s => document.querySelector(s);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const say = (text, err) => { $('#msg').textContent = text; $('#msg').className = err ? 'err' : ''; };
+
+async function api(path, method = 'GET', body) {
+  const res = await fetch(API + path, {
+    method,
+    headers: { ...(body && { 'Content-Type': 'application/json' }), ...(token && { Authorization: 'Bearer ' + token }) },
+    body: body && JSON.stringify(body)
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.message || 'Lỗi ' + res.status);
+  return json.data;
+}
+const run = fn => fn().catch(e => say(e.message, true));
+
+async function loadBooks() {
+  const books = await api('/api/books?q=' + encodeURIComponent($('#search').q.value));
+  $('#books').replaceChildren(...books.map(b => {
+    const card = el('div', '', 'book');
+    let cover = el('div', '', 'noimg');
+    if (b.cover_url) { cover = el('img'); cover.src = b.cover_url; cover.alt = b.title; }
+    const btn = el('button', 'Mượn');
+    btn.disabled = !b.available_copies;
+    btn.onclick = () => run(() => borrow(b.id));
+    card.append(cover, el('h3', b.title), el('div', b.authors || ''), el('p', `Còn ${b.available_copies}/${b.total_copies} cuốn`), btn);
+    return card;
+  }));
+  if (!books.length) $('#books').textContent = 'Không tìm thấy sách.';
+}
+
+async function borrow(bookId) {
+  if (!token) return say('Đăng nhập để mượn sách.', true);
+  const copy = (await api('/api/book-copies?book_id=' + bookId)).find(c => c.status === 'AVAILABLE');
+  if (!copy) return say('Sách đã hết.', true);
+  const due_date = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 19).replace('T', ' ');
+  await api('/api/borrow-records', 'POST', { copy_id: copy.id, due_date });
+  say('Đã mượn. Hạn trả sau 7 ngày.');
+  await refresh();
+}
+
+async function loadLoans() {
+  if (!token) { $('#loans').textContent = 'Đăng nhập để xem.'; return; }
+  const loans = await api('/api/borrow-records');
+  $('#loans').replaceChildren(...loans.map(l => {
+    const row = el('div', '', 'loan');
+    row.append(el('span', `${l.title} (${l.barcode}): ${l.status}`));
+    if (l.status === 'BORROWED') {
+      const btn = el('button', 'Trả sách');
+      btn.onclick = () => run(async () => { await api(`/api/borrow-records/${l.id}/return`, 'PATCH'); say('Đã trả sách.'); await refresh(); });
+      row.append(btn);
+    }
+    return row;
+  }));
+  if (!loans.length) $('#loans').textContent = 'Bạn chưa mượn cuốn nào.';
+}
+
+async function refresh() {
+  let me = null;
+  if (token) me = await api('/api/auth/me').catch(() => { token = null; sessionStorage.removeItem('token'); return null; });
+  $('#who').textContent = me ? `${me.full_name} (${me.role})` : 'Chưa đăng nhập';
+  $('#auth').hidden = !!me;
+  $('#logout').hidden = !me;
+  await Promise.all([loadBooks(), loadLoans()]);
+}
+
+$('#auth').onsubmit = e => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(e.target));
+  const isRegister = e.submitter?.value === 'register';
+  run(async () => {
+    if (isRegister) await api('/api/auth/register', 'POST', data);
+    token = (await api('/api/auth/login', 'POST', { username: data.username, password: data.password })).token;
+    sessionStorage.setItem('token', token);
+    e.target.reset();
+    say('Đã đăng nhập.');
+    await refresh();
+  });
+};
+$('#search').onsubmit = e => { e.preventDefault(); run(loadBooks); };
+$('#logout').onclick = () => { token = null; sessionStorage.removeItem('token'); say('Đã đăng xuất.'); run(refresh); };
+run(refresh);
+</script>
+</body>
+</html>
