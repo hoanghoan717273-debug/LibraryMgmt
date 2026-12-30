@@ -44,7 +44,7 @@ form{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 </main>
 <script>
 // Đổi thành domain Elastic Beanstalk của nhóm, không có dấu / ở cuối
-const API = 'Librarymgmt-backend-env.eba-pmbfjkfz.us-east-1.elasticbeanstalk.com';
+const API = "http://Librarymgmt-backend-env.eba-pmbfjkfz.us-east-1.elasticbeanstalk.com";
 let token = sessionStorage.getItem('token');
 const $ = s => document.querySelector(s);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
